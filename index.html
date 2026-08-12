@@ -149,28 +149,16 @@ textarea.text-input { resize: vertical; min-height: 70px; }
 
       <!-- 写今天 -->
       <div id="work-write">
-        <p class="section-title">先简单说几句（语音或打字）</p>
-        <div class="q" data-k="work">
-          <div class="q-head"><label>今天做了什么？</label><button class="mic" data-k="work">🎤 语音</button></div>
-          <textarea class="text-input q-input" data-k="work" placeholder="例：整理采访提纲、参加部门例会、撰写新闻稿初稿…" maxlength="500"></textarea>
-        </div>
-        <div class="q" data-k="problem">
-          <div class="q-head"><label>遇到了什么问题？</label><button class="mic" data-k="problem">🎤 语音</button></div>
-          <textarea class="text-input q-input" data-k="problem" placeholder="例：采访对象难约、稿件被退改、设备出故障…" maxlength="500"></textarea>
-        </div>
-        <div class="q" data-k="learn">
-          <div class="q-head"><label>学到了什么？</label><button class="mic" data-k="learn">🎤 语音</button></div>
-          <textarea class="text-input q-input" data-k="learn" placeholder="例：信息核实方法、编辑规范、沟通技巧…" maxlength="500"></textarea>
-        </div>
-        <div class="q" data-k="extra">
-          <div class="q-head"><label>其他想补充的（可不填）</label><button class="mic" data-k="extra">🎤 语音</button></div>
-          <textarea class="text-input q-input" data-k="extra" placeholder="自由发挥，想说啥说啥…" maxlength="500"></textarea>
+        <p class="section-title">简单说说今天（语音或打字，一次说完）</p>
+        <div class="q">
+          <div class="q-head"><label>今天的情况</label><button class="mic">🎤 语音</button></div>
+          <textarea id="work-input" class="text-input q-input" placeholder="今天做了什么？遇到了什么问题？学到了什么？其他想说的…（一次性说完，AI 会自动整理成正式日记）" maxlength="2000"></textarea>
         </div>
         <p id="voice-tip" class="muted hidden">当前浏览器不支持语音输入，请直接打字。</p>
         <button id="btn-gen" class="btn primary">✨ AI 生成今天的实习日记</button>
       </div>
 
-      <!-- 补写过去 -->
+<!-- 补写过去 -->
       <div id="work-backfill" class="hidden">
         <p class="section-title">补写 <span id="bf-date"></span> 的日记</p>
         <p class="muted">AI 会参考你之前写过的日记风格，自动补写这篇。</p>
@@ -661,20 +649,14 @@ function renderWork() {
 }
 
 function collectAnswers() {
-  const out = []
-  $$('#page-work .q').forEach(function(q){
-    const k = q.dataset.k
-    const ta = q.querySelector('textarea')
-    const v = (ta.value || '').trim()
-    if (v) out.push({ key: k, label: q.querySelector('label').textContent, value: v })
-  })
-  return out
+  const v = ($('work-input').value || '').trim()
+  return v ? [{ key: 'work', label: '今天的情况', value: v }] : []
 }
-function clearAnswers() { $$('#page-work .q textarea').forEach(function(t){ t.value = '' }) }
+function clearAnswers() { if ($('work-input')) $('work-input').value = '' }
 
 async function onGen() {
   const answers = collectAnswers()
-  if (!answers.length) { toast('先语音或打字说几句，AI 才能写出真实的日记'); return }
+  if (!answers.length) { toast('请先输入今天做了什么，AI 才能写出真实的日记'); return }
   showLoading('AI 正在写作…')
   try {
     workResult = await genDiary(workDate, answers, '')
@@ -1102,7 +1084,7 @@ function onMic(e) {
   try {
     recog = new SR()
     recog.lang = 'zh-CN'; recog.interimResults = true; recog.continuous = false
-    const ta = document.querySelector('.q[data-k="' + k + '"] textarea')
+    const ta = $('work-input')
     recog.onresult = function(ev){ let text = ''; for (let i = ev.resultIndex; i < ev.results.length; i++) text += ev.results[i][0].transcript; if (ta) ta.value = text }
     recog.onerror = function(){ resetMics(); toast('语音识别失败，请重试或直接打字') }
     recog.onend = function(){ resetMics() }
